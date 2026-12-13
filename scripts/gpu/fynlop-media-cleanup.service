@@ -1,0 +1,14 @@
+[Unit]
+Description=Clean up downloaded Fynlop temporary media after retention
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+EnvironmentFile=-/etc/fynlop/media.env
+ExecStart=/usr/bin/python3 /home/ubuntu/fynlop_media.py cleanup
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/ubuntu/fynlop-media

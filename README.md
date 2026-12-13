@@ -45,3 +45,39 @@ credentials into browser variables.
 The GPU host currently serves the existing AudioGen and MusicGen apps. Other
 installed apps are managed on demand. A video model file is detected from the
 ComfyUI directory; a compatible workflow must still be selected in ComfyUI.
+
+## Temporary media library
+
+The workstation media manager in `scripts/gpu/fynlop_media.py` copies files
+(never moves or deletes application originals) from explicitly configured
+application output folders into `/home/ubuntu/fynlop-media` on the EC2 EBS
+filesystem. Files are organized into the media categories, and only metadata
+and copies on EC2 are used; generated files are not uploaded to S3. The
+dashboard streams downloads directly from `studio.fynlop.com`. Streaming
+downloads are acknowledged only after the browser finishes writing the file;
+the browser-download fallback requires the user to confirm completion. Failed
+or unconfirmed downloads are retained.
+
+The allowed output roots must be inspected on the live workstation and added
+to `/etc/fynlop/media-sources.json` using the schema in
+`scripts/gpu/media-sources.example.json`. The example intentionally contains
+empty paths: do not guess output directories or scan model, input, or
+application roots. Sources must be directories below
+`/home/ubuntu`. The current development environment cannot reach the EC2 host
+(SSH times out and the configured IAM identity is denied SSM inspection), so
+the media manager, source roots, Flask routes, and cleanup timer have not yet
+been deployed or tested on the live instance.
+
+On the workstation, set the media-only values from `.env.example` in
+`/etc/fynlop/media.env`; these are host-side settings, not Vercel secrets.
+Install `fynlop_media.py`, the updated `fynlop-auth-flask.py`, and the verified
+source registry in `/home/ubuntu` and `/etc/fynlop` respectively. Install the
+provided `fynlop-media-cleanup.service` and `.timer`, then enable the timer.
+It removes only successfully confirmed downloads after the configured
+retention (24 hours by default); undownloaded items are never cleaned
+automatically. Manual deletion removes only the centralized temporary copy.
+The dashboard reports 70%, 80%, and 90% disk warnings and the 5-GiB default
+copy-safety threshold. Blocking generation requests at each AI application's
+generation endpoint still requires a host-side reverse-proxy guard and
+application endpoint verification; it is not represented as active until
+that host change is tested.

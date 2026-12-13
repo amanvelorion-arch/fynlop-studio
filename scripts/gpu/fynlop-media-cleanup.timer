@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule Fynlop temporary media retention cleanup
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+Unit=fynlop-media-cleanup.service
+
+[Install]
+WantedBy=timers.target

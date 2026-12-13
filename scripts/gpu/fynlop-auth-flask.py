@@ -2,14 +2,16 @@
 import base64
 import json
 import os
+import sqlite3
 import subprocess
 import time
 import urllib.request
 
-from flask import Flask, jsonify, redirect, request
+from flask import Flask, jsonify, redirect, request, send_file
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicNumbers
+from fynlop_media import MediaStore
 
 REGION = os.environ["COGNITO_REGION"]
 POOL_ID = os.environ["COGNITO_USER_POOL_ID"]
@@ -22,6 +24,26 @@ JWKS = None
 JWKS_REFRESHED_AT = 0
 
 app = Flask(__name__)
+media_store = MediaStore()
+MEDIA_ORIGIN = os.environ.get("FYNLOP_DASHBOARD_ORIGIN", "https://app.fynlop.com")
+
+
+@app.after_request
+def media_cors(response):
+    if request.path.startswith("/api/manage/media") or request.path.startswith("/api/manage/storage"):
+        response.headers["Cache-Control"] = "private, no-store"
+        origin = request.headers.get("Origin")
+        if origin == MEDIA_ORIGIN:
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+            response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, Range"
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS"
+            response.headers["Access-Control-Expose-Headers"] = (
+                "Accept-Ranges, Content-Disposition, Content-Length, Content-Range, Content-Type"
+            )
+            response.headers["Vary"] = "Origin"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 def b64url(value):
@@ -139,6 +161,127 @@ def manage_action(operation, app_id):
         return jsonify(error="Unauthorized"), 401
     code, payload = run_agent(["action", operation, app_id])
     return jsonify(payload), 200 if code == 0 else 409
+
+
+def media_error(error):
+    if isinstance(error, ValueError):
+        return jsonify(error=str(error)), 400
+    if isinstance(error, FileNotFoundError):
+        return jsonify(error="Media item not found."), 404
+    if isinstance(error, OSError):
+        app.logger.error("Media operation failed (%s).", type(error).__name__)
+        return jsonify(error="Media storage is temporarily unavailable."), 503
+    if isinstance(error, sqlite3.Error):
+        app.logger.error("Media database operation failed (%s).", type(error).__name__)
+        return jsonify(error="Media metadata is temporarily unavailable."), 503
+    app.logger.error("Media operation failed (%s).", type(error).__name__)
+    return jsonify(error="Media operation failed."), 500
+
+
+@app.get("/api/manage/storage")
+def manage_storage():
+    if not authorized():
+        return jsonify(error="Unauthorized"), 401
+    try:
+        return jsonify(media_store.storage_status())
+    except (OSError, ValueError, sqlite3.Error) as error:
+        return media_error(error)
+
+
+@app.get("/api/manage/media")
+def manage_media():
+    if not authorized():
+        return jsonify(error="Unauthorized"), 401
+    try:
+        scan = media_store.scan()
+        category = request.args.get("category")
+        query = request.args.get("q", "")
+        return jsonify({
+            "items": media_store.list_media(category=category, query=query),
+            "scan": scan,
+            "storage": media_store.storage_status(),
+        })
+    except (OSError, ValueError, sqlite3.Error) as error:
+        return media_error(error)
+
+
+@app.get("/api/manage/media/<media_id>/download")
+def manage_media_download(media_id):
+    if not authorized():
+        return jsonify(error="Unauthorized"), 401
+    try:
+        item, path = media_store.get_media(media_id)
+        media_store.mark_download_started(media_id)
+        response = send_file(
+            path,
+            mimetype=item["mimeType"],
+            as_attachment=True,
+            download_name=item["filename"],
+            conditional=True,
+            max_age=0,
+        )
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["Accept-Ranges"] = "bytes"
+        return response
+    except (OSError, ValueError, sqlite3.Error) as error:
+        return media_error(error)
+
+
+@app.get("/api/manage/media/<media_id>/preview")
+def manage_media_preview(media_id):
+    if not authorized():
+        return jsonify(error="Unauthorized"), 401
+    try:
+        item, path = media_store.get_media(media_id)
+        if not item["mimeType"].startswith(("image/", "audio/", "video/")):
+            return jsonify(error="Preview is unavailable for this file type. Use Download instead."), 415
+        response = send_file(
+            path,
+            mimetype=item["mimeType"],
+            as_attachment=False,
+            download_name=item["filename"],
+            conditional=True,
+            max_age=0,
+        )
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+        response.headers["Accept-Ranges"] = "bytes"
+        return response
+    except (OSError, ValueError, sqlite3.Error) as error:
+        return media_error(error)
+
+
+@app.post("/api/manage/media/<media_id>/downloaded")
+def manage_media_downloaded(media_id):
+    if not authorized():
+        return jsonify(error="Unauthorized"), 401
+    try:
+        media_store.mark_downloaded(media_id)
+        return jsonify(status="downloaded")
+    except (OSError, ValueError, sqlite3.Error) as error:
+        return media_error(error)
+
+
+@app.post("/api/manage/media/<media_id>/download-failed")
+def manage_media_download_failed(media_id):
+    if not authorized():
+        return jsonify(error="Unauthorized"), 401
+    try:
+        media_store.mark_download_failed(media_id)
+        return jsonify(status="available")
+    except (OSError, ValueError, sqlite3.Error) as error:
+        return media_error(error)
+
+
+@app.delete("/api/manage/media/<media_id>")
+def manage_media_delete(media_id):
+    if not authorized():
+        return jsonify(error="Unauthorized"), 401
+    try:
+        media_store.delete(media_id)
+        return jsonify(status="deleted")
+    except (OSError, ValueError, sqlite3.Error) as error:
+        return media_error(error)
 
 
 if __name__ == "__main__":
