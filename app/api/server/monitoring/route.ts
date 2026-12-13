@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await runGpuAgent<{ monitoring: Record<string, unknown> }>(["status"]);
+    const result = await runGpuAgent<{ monitoring: Record<string, unknown> }>(["status"], request.headers.get("authorization"));
     return NextResponse.json(result.monitoring);
   } catch (error) {
     return NextResponse.json(

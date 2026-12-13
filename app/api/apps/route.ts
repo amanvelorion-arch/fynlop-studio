@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await runGpuAgent<{ applications: Array<Record<string, unknown>> }>(["status"]);
+    const result = await runGpuAgent<{ applications: Array<Record<string, unknown>> }>(["status"], request.headers.get("authorization"));
     const byId = new Map(result.applications.map((app) => [app.id, app]));
     return NextResponse.json({
       applications: AI_APPLICATIONS.map((app) => ({ ...app, ...byId.get(app.id) })),

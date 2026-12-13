@@ -14,7 +14,7 @@ export async function GET(request: Request, context: RouteContext) {
   const { id } = await context.params;
   try {
     assertApplicationId(id);
-    const result = await runGpuAgent<{ applications: Array<Record<string, unknown>> }>(["status"]);
+    const result = await runGpuAgent<{ applications: Array<Record<string, unknown>> }>(["status"], request.headers.get("authorization"));
     const app = result.applications.find((item) => item.id === id);
     if (!app) return NextResponse.json({ error: "Application health was not returned." }, { status: 502 });
     return NextResponse.json(app, { status: app.healthy ? 200 : 503 });

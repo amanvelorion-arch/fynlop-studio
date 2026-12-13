@@ -15,7 +15,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("denied") === "1") {
+    const searchParams = new URLSearchParams(window.location.search);
+    const studioReturn = searchParams.get("studio_return");
+    if (searchParams.get("denied") === "1") {
       window.setTimeout(() => setError("Access denied. This private studio is restricted to its authorized account."), 0);
     }
     let active = true;
@@ -25,7 +27,13 @@ export default function LoginPage() {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (active && response.ok) router.replace("/studio");
+      if (active && response.ok) {
+        if (studioReturn?.startsWith("https://studio.fynlop.com/")) {
+          window.location.assign(studioReturn);
+        } else {
+          router.replace("/studio");
+        }
+      }
       else if (active && response.status === 403) {
         setError("Access denied. This private studio is restricted to its authorized account.");
       }
@@ -60,7 +68,12 @@ export default function LoginPage() {
         const result = await response.json() as { error?: string };
         throw new Error(result.error ?? "Unable to establish a secure session.");
       }
-      router.replace("/studio");
+      const studioReturn = new URLSearchParams(window.location.search).get("studio_return");
+      if (studioReturn?.startsWith("https://studio.fynlop.com/")) {
+        window.location.assign(studioReturn);
+      } else {
+        router.replace("/studio");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to sign in.");
     } finally {

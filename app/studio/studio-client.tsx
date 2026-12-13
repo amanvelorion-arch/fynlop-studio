@@ -217,7 +217,7 @@ export default function StudioPage() {
           {app.state !== "running" && <button disabled={!canManageApps || appBusy || app.state === "starting" || app.state === "stopping"} onClick={() => void appAction(app, "start")}>{appBusy ? "Working..." : "Start"}</button>}
           {(app.state === "running" || app.state === "starting") && <button disabled={!canManageApps || appBusy} onClick={() => void appAction(app, "stop")}>{appBusy ? "Working..." : "Stop"}</button>}
           {app.state === "running" && <button disabled={!canManageApps || appBusy} onClick={() => void appAction(app, "restart")}>Restart</button>}
-          <a className="open-button" href={app.route} target="_blank" rel="noreferrer" aria-disabled={openDisabled}>Open</a>
+          <a className="open-button" href={openDisabled ? undefined : app.route} target="_blank" rel="noreferrer" aria-disabled={openDisabled}>Open</a>
           <button disabled={!canManageApps || appBusy} onClick={() => void showLogs(app)}>Logs</button>
         </div>
       </motion.article>

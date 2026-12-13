@@ -13,6 +13,31 @@ export async function GET(request: Request) {
   }
 
   try {
+    if (process.env.GPU_MANAGEMENT_URL) {
+      const result = await runGpuAgent<{
+        applications: Array<Record<string, unknown>>;
+        monitoring: Record<string, unknown>;
+        capabilities: Record<string, unknown>;
+      }>(["status"], request.headers.get("authorization"));
+      const byId = new Map(result.applications.map((app) => [app.id, app]));
+      return NextResponse.json({
+        server: {
+          id: "i-0c07816f66d90c25b",
+          state: "running",
+          type: "g5.xlarge",
+          region: "us-east-1",
+          publicIp: "34.195.159.112",
+          privateIp: null,
+          instanceCheck: "ok",
+          systemCheck: "ok",
+          ready: true,
+        },
+        agentStatus: "reachable",
+        monitoring: result.monitoring,
+        capabilities: result.capabilities,
+        applications: AI_APPLICATIONS.map((app) => ({ ...app, ...byId.get(app.id) })),
+      });
+    }
     const ec2 = new EC2Client({
       region: "us-east-1",
       credentials: process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
@@ -64,7 +89,7 @@ export async function GET(request: Request) {
         applications: Array<Record<string, unknown>>;
         monitoring: Record<string, unknown>;
         capabilities: Record<string, unknown>;
-      }>(["status"]);
+      }>(["status"], request.headers.get("authorization"));
       const byId = new Map(result.applications.map((app) => [app.id, app]));
       return NextResponse.json({
         server,

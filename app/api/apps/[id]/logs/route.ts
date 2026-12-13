@@ -17,7 +17,7 @@ export async function GET(request: Request, context: RouteContext) {
     assertApplicationId(id);
     const requested = Number(new URL(request.url).searchParams.get("lines") ?? "100");
     const count = Number.isFinite(requested) ? Math.min(300, Math.max(1, Math.floor(requested))) : 100;
-    return NextResponse.json(await runGpuAgent(["logs", id, String(count)]));
+    return NextResponse.json(await runGpuAgent(["logs", id, String(count)], request.headers.get("authorization")));
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to retrieve application logs.";
     return NextResponse.json({ error: message }, { status: message.includes("Unknown application identifier") ? 404 : 503 });

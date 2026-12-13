@@ -15,7 +15,13 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Fynlop AI Studio",
   description: "Private AI workstation",
-  icons: { icon: "/fynlop-logo.png" },
+  icons: {
+    icon: [
+      { url: "/fynlop-logo.png", type: "image/png", sizes: "any" },
+    ],
+    shortcut: "/fynlop-logo.png",
+    apple: "/fynlop-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

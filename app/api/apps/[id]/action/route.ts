@@ -31,6 +31,7 @@ export async function POST(request: Request, context: RouteContext) {
     }
     const result = await runGpuAgent<{ ok: boolean; message?: string; error?: string }>(
       ["action", action, id],
+      request.headers.get("authorization"),
     );
     console.info(JSON.stringify({
       event: "gpu_application_control",

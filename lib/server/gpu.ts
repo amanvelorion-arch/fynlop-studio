@@ -9,7 +9,24 @@ export function isApplicationId(value: string) {
   return isAppId(value);
 }
 
-export async function runGpuAgent<T>(args: string[]): Promise<T> {
+export async function runGpuAgent<T>(args: string[], authorization?: string | null): Promise<T> {
+  const managementUrl = process.env.GPU_MANAGEMENT_URL;
+  if (managementUrl) {
+    if (!authorization) throw new Error("Cognito authorization is required for GPU management.");
+    const endpoint = args[0] === "status"
+      ? `${managementUrl.replace(/\/$/, "")}/status`
+      : args[0] === "logs"
+        ? `${managementUrl.replace(/\/$/, "")}/logs/${encodeURIComponent(args[1])}/${encodeURIComponent(args[2])}`
+        : `${managementUrl.replace(/\/$/, "")}/action/${encodeURIComponent(args[1])}/${encodeURIComponent(args[2])}`;
+    const response = await fetch(endpoint, {
+      method: args[0] === "status" || args[0] === "logs" ? "GET" : "POST",
+      headers: { Authorization: authorization, Accept: "application/json" },
+      cache: "no-store",
+    });
+    const payload = await response.json() as T & { error?: string };
+    if (!response.ok) throw new Error(payload.error ?? "GPU management request failed.");
+    return payload;
+  }
   const key = process.env.GPU_SSH_KEY_PATH;
   const host = process.env.GPU_SSH_HOST;
   if (!key || !host) throw new Error("GPU SSH configuration is missing on this server.");
