@@ -43,8 +43,15 @@ permissions, and Vercel project access. Do not copy the local SSH key or AWS
 credentials into browser variables.
 
 The GPU host currently serves the existing AudioGen and MusicGen apps. Other
-installed apps are managed on demand. A video model file is detected from the
-ComfyUI directory; a compatible workflow must still be selected in ComfyUI.
+installed apps are managed on demand. ComfyUI remains available for image
+workflows and existing video workflows and media remain supported by the Media
+Library.
+The voice dashboard also manages Male / Female Singing Separation
+(BS-RoFormer) on port 7873 and two-speaker Speech Separation (SepFormer) on
+port 7872. Both services remain stopped until explicitly started.
+Their Gradio app sources are maintained in `scripts/gpu/` and deployed to
+`/home/ubuntu/male_female_singing_app.py` and
+`/home/ubuntu/sepformer_test_app.py` on the GPU host.
 
 ## Temporary media library
 

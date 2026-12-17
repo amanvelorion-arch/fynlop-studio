@@ -7,9 +7,12 @@ type RouteContext = {
 
 export async function GET(_request: Request, context: RouteContext) {
   const { path } = await context.params;
-  const application = AI_APPLICATIONS.find((item) => item.id === path[0]);
+  const application = AI_APPLICATIONS.find((item) => {
+    const routeSlug = new URL(item.route).pathname.split("/")[1];
+    return item.id === path[0] || routeSlug === path[0];
+  });
   if (!application) {
-    return NextResponse.redirect(new URL("/studio", "https://app.fynlop.com"), 307);
+    return NextResponse.redirect(new URL("/", "https://studio.fynlop.com"), 307);
   }
 
   const studioUrl = new URL(application.route);

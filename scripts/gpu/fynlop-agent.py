@@ -53,8 +53,35 @@ APPLICATIONS = {
         "minimum_free_vram_mib": 5000,
         "cwd": RVC, "python": RVC / ".venv/bin/python",
         "args": ["/home/ubuntu/uvr_app.py"],
-        "environment": {"PYTHONPATH": "/home/ubuntu/Retrieval-based-Voice-Conversion-WebUI/tools"},
+        "environment": {
+            "PYTHONPATH": (
+                "/home/ubuntu/Retrieval-based-Voice-Conversion-WebUI/tools:"
+                "/home/ubuntu/Retrieval-based-Voice-Conversion-WebUI"
+            ),
+        },
         "signature": "/home/ubuntu/uvr_app.py",
+    },
+    "singing_separate": {
+        "name": "Male / Female Singing Separation", "port": 7873, "route": "/singing-separate/",
+        "minimum_free_vram_mib": 7000,
+        "cwd": BASE / "voice-separation/msst", "python": BASE / "voice-separation/.venv/bin/python",
+        "args": ["/home/ubuntu/male_female_singing_app.py"],
+        "environment": {
+            "PYTHONPATH": "/home/ubuntu/voice-separation/msst",
+            "BS_ROFORMER_CONFIG": "/home/ubuntu/voice-separation/models/male-female-singing/config.yaml",
+            "BS_ROFORMER_CHECKPOINT": "/home/ubuntu/voice-separation/models/male-female-singing/male_female_singing.ckpt",
+        },
+        "signature": "/home/ubuntu/male_female_singing_app.py",
+    },
+    "speech_separate": {
+        "name": "Speech Separation", "port": 7872, "route": "/speech-separate/",
+        "minimum_free_vram_mib": 5000,
+        "cwd": BASE / "voice-separation", "python": BASE / "voice-separation/.venv/bin/python",
+        "args": ["/home/ubuntu/sepformer_test_app.py"],
+        "environment": {
+            "SPEECHBRAIN_CACHE_DIR": "/home/ubuntu/voice-separation/models/sepformer",
+        },
+        "signature": "/home/ubuntu/sepformer_test_app.py",
     },
     "write": {
         "name": "Qwen3 AI Writer", "port": 7869, "route": "/write/",
@@ -247,14 +274,9 @@ def monitoring():
 
 def status():
     apps = [app_status(app_id) for app_id in APPLICATIONS]
-    wan_model = BASE / "ComfyUI/models/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors"
     return {
         "applications": apps,
         "monitoring": monitoring(),
-        "capabilities": {
-            "wan22VideoModelInstalled": wan_model.is_file(),
-            "wan22VideoModelName": wan_model.name if wan_model.is_file() else None,
-        },
     }
 
 

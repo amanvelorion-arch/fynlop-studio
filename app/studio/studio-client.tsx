@@ -24,7 +24,6 @@ type Application = (typeof AI_APPLICATIONS)[number] & {
 type Status = {
   server: null | { id: string; state: string; type: string; region: string; publicIp: string | null; privateIp: string | null; instanceCheck: string; systemCheck: string; ready: boolean };
   agentStatus: string;
-  capabilities?: { wan22VideoModelInstalled: boolean; wan22VideoModelName: string | null };
   monitoring: null | {
     gpu: null | { model: string; utilizationPercent: number; memoryUsedMiB: number; memoryTotalMiB: number; memoryFreeMiB: number; temperatureC: number };
     gpuProcesses: Array<{ pid: number; process: string; memoryMiB: number }>;
@@ -76,7 +75,6 @@ type WindowWithSavePicker = Window & {
 const nav = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Image Studio", icon: ImageIcon },
-  { label: "Video Studio", icon: Video },
   { label: "Music Studio", icon: Music2 },
   { label: "Audio Studio", icon: AudioLines },
   { label: "Voice Studio", icon: Mic2 },
@@ -90,10 +88,9 @@ const nav = [
 
 const workspaceApps: Record<string, string[]> = {
   "Image Studio": ["comfyui"],
-  "Video Studio": ["comfyui"],
   "Music Studio": ["music", "musicgen"],
   "Audio Studio": ["audiogen"],
-  "Voice Studio": ["voice", "tts", "separate"],
+  "Voice Studio": ["voice", "tts", "separate", "singing_separate", "speech_separate"],
   "Text & Writing": ["write"],
 };
 
@@ -514,7 +511,6 @@ export default function StudioPage() {
           {workspaceApps[active] && (
             <>
               <section className="workspace-intro"><span className="eyebrow">CONNECTED APPLICATIONS</span><h2>{active}</h2><p>These controls open the installed application on your GPU server. A stopped service can be started below; unavailable workloads are reported honestly.</p></section>
-              {active === "Video Studio" && <section className="offline-panel"><Video size={24} /><div><strong>ComfyUI video workflow</strong><p>{status?.capabilities?.wan22VideoModelInstalled ? `${status.capabilities.wan22VideoModelName} is installed. Select a compatible ComfyUI workflow; video generation still depends on workflow setup and available VRAM.` : "No supported video model was detected in the ComfyUI model directory."}</p></div></section>}
               <section className="application-grid">{selectedApps.map(renderAppCard)}</section>
             </>
           )}
