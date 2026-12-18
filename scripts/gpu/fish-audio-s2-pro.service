@@ -1,0 +1,24 @@
+[Unit]
+Description=Fish Audio S2-Pro TTS API
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/fish-speech
+Environment=PATH=/home/ubuntu/fish-speech/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/bin
+Environment=CUDA_VISIBLE_DEVICES=0
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=/home/ubuntu/fish-speech/.venv/bin/python /home/ubuntu/fish-speech/fynlop_gpu_check.py
+ExecStart=/home/ubuntu/fish-speech/.venv/bin/python tools/api_server.py --listen 127.0.0.1:7867 --llama-checkpoint-path /home/ubuntu/models/audio/fish-speech/s2-pro --decoder-checkpoint-path /home/ubuntu/models/audio/fish-speech/s2-pro/codec.pth --device cuda:0 --workers 1
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=900
+TimeoutStopSec=45
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+[Unit]
+Description=Fynlop AI application %i
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=2
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu
+ExecStart=/home/ubuntu/ComfyUI/venv/bin/python /home/ubuntu/fynlop-agent.py run-app %i
+Environment=PATH=/home/ubuntu/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/bin
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=900
+TimeoutStopSec=30
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target
